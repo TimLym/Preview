@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>台新銀行 DR 演練 POC｜FortiSOAR 流程對照</title>
+  <style>
+    :root {
+      --main-50: #EAFBFD;
+      --main-100: #D5F6FA;
+      --main-200: #A9EEF5;
+      --main-300: #78E0EC;
+      --main-400: #3CCDDD;
+      --main-500: #17B6C9;
+      --main-600: #1293A3;
+      --main-700: #0E7481;
+      --main-800: #0D5C66;
+      --main-900: #0B3F46;
+      --page: #F4FBFC;
+      --white: #FFFFFF;
+      --neutral-50: #F1F5F6;
+      --neutral-100: #E7EEF0;
+      --neutral-200: #D7E1E4;
+      --neutral-300: #CBD5D8;
+      --neutral-500: #8AA0A5;
+      --neutral-600: #647A80;
+      --neutral-700: #5F7478;
+      --neutral-800: #475569;
+      --success-50: #F0FDF4;
+      --success-100: #DCFCE7;
+      --success-500: #16A34A;
+      --warning-50: #FFFBEB;
+      --warning-100: #FEF3C7;
+      --warning-500: #F59E0B;
+      --danger-50: #FEF2F2;
+      --danger-500: #EF4444;
+      --shadow-sm: 0 8px 22px rgba(6, 39, 44, 0.08);
+      --shadow-md: 0 18px 42px rgba(6, 39, 44, 0.12);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --max: 1440px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", Arial, sans-serif;
+      color: var(--main-900);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(120, 224, 236, 0.42), transparent 34%),
+        radial-gradient(circle at 92% 10%, rgba(220, 252, 231, 0.58), transparent 28%),
+        linear-gradient(180deg, var(--page), #FFFFFF 58%, #F8FCFD 100%);
+      line-height: 1.65;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+
+    .page {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 28px 22px 80px;
+    }
+
+    .header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid rgba(23, 182, 201, 0.24);
+      color: var(--main-700);
+      background: rgba(234, 251, 253, 0.82);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 5.2vw, 48px);
+      line-height: 1.08;
+      letter-spacing: -0.05em;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid rgba(14, 116, 129, 0.16);
+      background: rgba(255,255,255,0.86);
+      color: var(--main-800);
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-weight: 900;
+      box-shadow: var(--shadow-sm);
+      transition: transform .18s ease, background .18s ease, border-color .18s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: rgba(23, 182, 201, .46); background: #fff; }
+    .btn.primary { background: linear-gradient(135deg, var(--main-600), var(--main-500)); color: #fff; border-color: transparent; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .steps-panel {
+      position: sticky;
+      top: 18px;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid rgba(13, 92, 102, 0.08);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      backdrop-filter: blur(14px);
+    }
+
+    .steps-head {
+      padding: 22px 20px 14px;
+      border-bottom: 1px solid rgba(13, 92, 102, 0.08);
+    }
+    .steps-head h2 { margin: 0 0 12px; font-size: 20px; letter-spacing: -0.02em; }
+    .progress-wrap { height: 8px; background: rgba(203, 213, 216, 0.42); border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 8%; background: linear-gradient(90deg, var(--main-500), var(--success-500)); border-radius: 999px; transition: width .2s ease; }
+
+    .steps-list {
+      padding: 12px;
+      display: grid;
+      gap: 8px;
+      max-height: calc(100vh - 190px);
+      overflow: auto;
+    }
+
+    .step-link {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 12px;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      padding: 12px;
+      border: 1px solid transparent;
+      border-radius: 18px;
+      background: transparent;
+      transition: all .18s ease;
+    }
+    .step-link:hover, .step-link.active {
+      background: linear-gradient(135deg, rgba(234, 251, 253, .95), rgba(255, 255, 255, .95));
+      border-color: rgba(23, 182, 201, .22);
+      box-shadow: var(--shadow-sm);
+    }
+    .step-no {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: var(--main-50);
+      color: var(--main-700);
+      font-weight: 950;
+      font-size: 14px;
+    }
+    .step-link.active .step-no { background: var(--main-600); color: #fff; }
+    .step-stage { display: block; font-size: 12px; color: var(--neutral-600); font-weight: 900; }
+    .step-title { display: block; font-size: 14px; font-weight: 950; line-height: 1.35; }
+
+    .content {
+      display: grid;
+      gap: 22px;
+    }
+
+    .flow-card {
+      scroll-margin-top: 22px;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(13, 92, 102, 0.08);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .flow-head {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+      padding: 24px 26px;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(169, 238, 245, .72), transparent 40%),
+        linear-gradient(135deg, rgba(234, 251, 253, .95), rgba(255, 255, 255, .96));
+      border-bottom: 1px solid rgba(13, 92, 102, .08);
+    }
+    .big-no {
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+      border-radius: 24px;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 950;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, var(--main-700), var(--main-500));
+      box-shadow: 0 14px 26px rgba(18, 147, 163, .22);
+    }
+    .flow-stage {
+      display: inline-flex;
+      color: var(--main-700);
+      background: var(--main-50);
+      border: 1px solid rgba(23, 182, 201, .18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 950;
+      margin-bottom: 8px;
+    }
+    .flow-head h2 {
+      margin: 0;
+      font-size: clamp(24px, 2.8vw, 34px);
+      letter-spacing: -0.04em;
+      line-height: 1.18;
+    }
+    .flow-sub { margin-top: 6px; color: var(--neutral-700); font-weight: 800; }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      padding: 22px;
+    }
+
+    .compare-card {
+      border: 1px solid rgba(13, 92, 102, .1);
+      border-radius: var(--radius-lg);
+      background: #fff;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+    }
+    .compare-card.sop .compare-title { background: linear-gradient(135deg, var(--warning-100), #fff); }
+    .compare-card.soar .compare-title { background: linear-gradient(135deg, var(--main-100), #fff); }
+
+    .compare-title {
+      padding: 16px 18px;
+      border-bottom: 1px solid rgba(13, 92, 102, .08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .compare-title h3 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+    .tag.sop { background: var(--warning-50); color: #92400E; border: 1px solid rgba(245, 158, 11, .18); }
+    .tag.soar { background: var(--main-50); color: var(--main-700); border: 1px solid rgba(23, 182, 201, .18); }
+
+    .logic-list {
+      margin: 0;
+      padding: 16px 24px 18px 38px;
+      color: var(--neutral-800);
+      font-weight: 720;
+    }
+    .logic-list li { margin: 8px 0; }
+    .logic-list li::marker { color: var(--main-600); }
+
+    .image-area {
+      border-top: 1px solid rgba(13, 92, 102, .08);
+      background: linear-gradient(180deg, rgba(248, 252, 253, .95), #fff);
+      padding: 16px;
+    }
+
+    .image-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .image-head strong { font-size: 14px; color: var(--neutral-700); }
+
+    .image-zone {
+      min-height: 180px;
+      border: 1px dashed rgba(100, 122, 128, .34);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .72);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 12px;
+    }
+    .image-zone.is-preview {
+      grid-template-columns: 1fr;
+      min-height: 240px;
+    }
+    .image-zone.is-preview .thumb:not(.is-primary) {
+      display: none;
+    }
+    .image-zone:empty::before {
+      content: "";
+      min-height: 150px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(241, 245, 246, .9), rgba(255, 255, 255, .92));
+      grid-column: 1 / -1;
+    }
+
+    .thumb {
+      margin: 0;
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(13, 92, 102, .08);
+      background: var(--neutral-50);
+      min-height: 150px;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+    .thumb figcaption {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--neutral-700);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: #fff;
+    }
+
+    .benefit-strip {
+      margin: 0 22px 22px;
+      border: 1px solid rgba(22, 163, 74, .14);
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--success-50), #fff);
+      padding: 16px 18px;
+      color: #14532D;
+      font-weight: 860;
+    }
+    .benefit-strip span {
+      display: inline-flex;
+      margin-right: 8px;
+      color: var(--success-500);
+      font-weight: 950;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: rgba(6, 39, 44, .78);
+    }
+    .modal.show { display: flex; }
+    .modal-inner {
+      position: relative;
+      max-width: min(1180px, 96vw);
+      max-height: 92vh;
+      background: #fff;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,.32);
+    }
+    .modal img {
+      display: block;
+      max-width: 100%;
+      max-height: 82vh;
+      object-fit: contain;
+      background: #fff;
+    }
+    .modal-caption {
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--neutral-700);
+      border-top: 1px solid var(--neutral-100);
+    }
+    .modal-close {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(6, 39, 44, .78);
+      font-size: 24px;
+      line-height: 1;
+    }
+    .modal-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(6, 39, 44, .72);
+      font-size: 22px;
+      line-height: 1;
+    }
+    .modal-nav.prev { left: 12px; }
+    .modal-nav.next { right: 12px; }
+    .modal-nav:disabled { opacity: .35; cursor: default; }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .steps-panel { position: static; }
+      .steps-list { max-height: none; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .compare-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .page { padding: 20px 14px 64px; }
+      .header { grid-template-columns: 1fr; align-items: start; }
+      .toolbar { justify-content: flex-start; }
+      .steps-list { grid-template-columns: 1fr; }
+      .flow-head { grid-template-columns: 1fr; }
+      .image-zone { grid-template-columns: 1fr; }
+      .compare-grid { padding: 14px; }
+      .benefit-strip { margin-left: 14px; margin-right: 14px; }
+    }
+
+    @media print {
+      body { background: #fff; color: #111827; }
+      .toolbar, .steps-panel { display: none !important; }
+      .page { max-width: none; padding: 0; }
+      .header { display: block; margin-bottom: 16px; }
+      .layout { display: block; }
+      .flow-card { break-inside: avoid; box-shadow: none; border: 1px solid #D1D5DB; margin-bottom: 18px; }
+      .compare-card, .benefit-strip { box-shadow: none; }
+      .image-zone { min-height: 0; }
+      .image-zone:empty { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <div>        
+        <h1>FortiSOAR 流程對照</h1>
+      </div>
+      <!-- <div class="toolbar">        
+        <button class="btn primary" type="button" onclick="window.print()">列印 / 另存 PDF</button>
+      </div> -->
+    </header>
+
+    <section class="layout" aria-label="FortiSOAR 流程對照">
+      <aside class="steps-panel">
+        <div class="steps-head">
+          <h2>流程對照</h2>
+          <div class="progress-wrap" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+        </div>
+        <nav class="steps-list" id="stepsList" aria-label="流程導覽"></nav>
+      </aside>
+
+      <section class="content" id="content">
+
+        <article class="flow-card" id="flow-01" data-flow="01">
+          <div class="flow-head">
+            <div class="big-no">01</div>
+            <div>
+              <div class="flow-stage">資料準備</div>
+              <h2>來源網段資料同步</h2>
+              <div class="flow-sub">建立可同步、可追蹤的來源網段。</div>
+            </div>
+          </div>
+          <div class="compare-grid">
+            <section class="compare-card sop">
+              <div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div>
+              <ul class="logic-list">
+                <li>由人員依演練分行網段清單準備本次演練資料。</li>
+                <li>網段資料人工匯入。</li>                
+              </ul>
+              <div class="image-area" data-gallery="01-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/t01.png" alt="異地備援管理平台畫面" /><figcaption>01-sop.png</figcaption></figure></div></div>
+            </section>
+            <section class="compare-card soar">
+              <div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div>
+              <ul class="logic-list">
+                <li>從 FortiManager 同步分行設備與介面網段資料。</li>
+                <li>保存分行、設備、介面、VLAN、Subnet、Gateway、IP/Mask 與同步時間。</li>
+              </ul>
+              <div class="image-area" data-gallery="01-soar"><div class="image-head"><strong>FortiSOAR 執行畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr01.png" alt="FortiSOAR 執行畫面" /></figure><figure class="thumb"><img src="img/fsr02.png" alt="FortiSOAR 執行畫面" /></figure></div></div>
+            </section>
+          </div>
+          <div class="benefit-strip"><span>優勢</span>來源資料集中化，降低人工整理網段與重複輸入錯誤。</div>
+        </article>
+
+        <article class="flow-card" id="flow-02" data-flow="02">
+          <div class="flow-head"><div class="big-no">02</div><div><div class="flow-stage">準備</div><h2>演練目標選定與確認</h2><div class="flow-sub">從來源主檔挑選本次演練目標，形成本次演練設定。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>人工確認本次要納入的演練單位與網段。</li><li>以匯入後畫面檢查資料。</li></ul><div class="image-area" data-gallery="02-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/t02.png" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>在來源資料中勾選本次演練目標。</li><li>建立本次演練主表與設定清單，保存當下選定範圍。</li><li>後續產附件、覆核與執行皆以本次演練設定範圍為依據。</li></ul><div class="image-area" data-gallery="02-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr03.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>演練範圍被資料化保存，後續審核、切換與稽核皆可追溯。</div>
+        </article>
+
+        <article class="flow-card" id="flow-03" data-flow="03">
+          <div class="flow-head"><div class="big-no">03</div><div><div class="flow-stage">設定與覆核</div><h2>設定檔產生與確認</h2><div class="flow-sub">依本次演練設定自動產生切換與復歸指令內容。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>人工確認與備份產出設定檔。</li><li>依演練網段整理 ACL、Policy Route、Route 等指令。</li></ul><div class="image-area" data-gallery="03-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>依本次演練設定清單產生設定附件。</li><li>內容包含目標清單、切換指令預覽與復歸指令預覽。</li><li>設定附件與產生時間回寫到演練主表，作為覆核與稽核依據。</li></ul><div class="image-area" data-gallery="03-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr04.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr05.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr06.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>設定檔自動根據已確認目標產生，降低手動整理與版本不一致風險。</div>
+        </article>
+
+        <article class="flow-card" id="flow-04" data-flow="04">
+          <div class="flow-head"><div class="big-no">04</div><div><div class="flow-stage">設定與覆核</div><h2>設定檔覆核流程</h2><div class="flow-sub">FortiSOAR 外部連結表單與覆核。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>啟動異地備援單位設定檔覆核流程。</li></ul><div class="image-area" data-gallery="04-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/t03.png" alt="異地備援管理平台畫面" /></figure><figure class="thumb"><img src="img/t04.png" alt="異地備援管理平台畫面" /></figure><figure class="thumb"><img src="img/t05.png" alt="異地備援管理平台畫面" /></figure><figure class="thumb"><img src="img/t06.png" alt="異地備援管理平台畫面" /></figure><figure class="thumb"><img src="img/t07.png" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>由系統寄送覆核通知與外部核准表單連結。</li><li>覆核人員可透過表單同意或駁回，並留下覆核意見。</li><li>支援初次送審、重寄與網段更新後補審核。</li><li>覆核完成後，可通知相關人員。</li></ul><div class="image-area" data-gallery="04-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr07.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr08.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr09.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr10.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr11.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr12.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>覆核流程標準化，附件、意見、時間與結果可集中留存。</div>
+        </article>
+
+        <article class="flow-card" id="flow-05" data-flow="05">
+          <div class="flow-head"><div class="big-no">05</div><div><div class="flow-stage">待切換執行</div><h2>防火牆切換設定</h2><div class="flow-sub">系統自動執行防火牆設定，防止流量回流。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>FT3000D 防火牆 policy 設定。</li><li>將演練分行網段新增至 BRS-Deny-Client。</li><li>調整 BRS_Schedule 起訖時間，啟用相關政策。</li></ul><div class="image-area" data-gallery="05-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>覆核完成後，自動更新防火牆物件與物件群組。</li><li>自動啟用對應防火牆政策。</li><li>防火牆切換狀態回寫至逐筆執行明細。</li></ul><div class="image-area" data-gallery="05-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr13.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr14.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>防火牆前置設定自動觸發執行，降低人為操作錯誤。</div>
+        </article>
+
+        <article class="flow-card" id="flow-06" data-flow="06">
+          <div class="flow-head"><div class="big-no">06</div><div><div class="flow-stage">開始演練</div><h2>切換流程前置設定</h2><div class="flow-sub">開啟 Telnet 功能 / 移除 line vty 限制。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>開啟 NH-6509E、DR-Core-Core Telnet 功能。</li><li>移除 line vty 0 15 限制， no ip access class 19 in。</li></ul><div class="image-area" data-gallery="06-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="" alt="異地備援管理平台畫面" /><figcaption>06-sop.png</figcaption></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>系統在開始演練後才可以進入切換狀態。</li><li>前置連線設定、限制移除與執行結果留下紀錄。</li></ul><div class="image-area" data-gallery="06-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr15.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr16.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>切換前置條件可被明確記錄，避免設備連線準備狀態無法追蹤。</div>
+        </article>
+
+        <article class="flow-card" id="flow-07" data-flow="07">
+          <div class="flow-head"><div class="big-no">07</div><div><div class="flow-stage">驗證與狀態彙總</div><h2>主表狀態顯示與 Ping 驗證</h2><div class="flow-sub">開啟排程 Ping 驗證直到結束。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>演練網路切換狀態以既有系統畫面為主。</li></ul><div class="image-area" data-gallery="07-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/t08.png" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>切換流程開始後啟動排程 Ping 驗證。</li><li>每筆目標持續更新 Ping 連通狀態。</li><li>主表依逐筆執行狀態彙總為切換中、切換失敗或全部切換完成；復歸中、復歸失敗或全部復歸完成。</li></ul><div class="image-area" data-gallery="07-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr17.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>主表看整體，明細看逐筆燈號，切換結果可即時彙總。</div>
+        </article>
+
+        <article class="flow-card" id="flow-08" data-flow="08">
+          <div class="flow-head"><div class="big-no">08</div><div><div class="flow-stage">切換執行</div><h2>Core Router 切換指令執行</h2><div class="flow-sub">依演練目標執行 Core Router 切換設定。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>人工執行異地備援演練網路切換。</li><li>依設定檔內容執行 ACL、Policy Route 或 Route 異動。</li></ul><div class="image-area" data-gallery="08-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>系統依選定目標產生並執行 Core Router 切換指令。</li><li>支援部分目標分批執行，並回寫每筆目標狀態。</li><li>成功、失敗、錯誤訊息與 CLI 輸出集中保存。</li></ul><div class="image-area" data-gallery="08-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr18.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr21.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>Router 切換可分批、可重跑、可追蹤。</div>
+        </article>
+
+        <article class="flow-card" id="flow-08-1" data-flow="08-1">
+          <div class="flow-head"><div class="big-no">08-1</div><div><div class="flow-stage">驗證與彙總</div><h2>Core Router PBR 確認</h2><div class="flow-sub">CLI Log 與驗證結果 Comment 留存。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>確認 NH-Core6509E PBR 套用狀況。</li><li>確認 DR-Core-Core PBR 套用狀況。</li><li>透過 sh ip access-list brs、sh ip policy 等指令人工查看套用狀態。</li></ul><div class="image-area" data-gallery="08-1-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>PBR 確認結果留下 Comment 紀錄。</li><li>異常時可從單一目標追溯指令、錯誤訊息。</li></ul><div class="image-area" data-gallery="08-1-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr19.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr20.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>PBR 驗證與 CLI Log 集中留存，降低事後查找設備輸出與人畫面成本。</div>
+        </article>
+
+        <article class="flow-card" id="flow-09" data-flow="09">
+          <div class="flow-head"><div class="big-no">09</div><div><div class="flow-stage">復歸執行</div><h2>復歸流程執行</h2><div class="flow-sub">Core Router 復歸指令 / 防火牆復歸設定執行。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>依切換設定反向復歸 Core Router 指令。</li><li>復原防火牆相關政策與設定。</li></ul><div class="image-area" data-gallery="09-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>系統依切換時同一批正式目標執行復歸邏輯。</li><li>Core Router 復歸與防火牆復歸狀態分開保存。</li><li>復歸流程與切換流程對稱，逐筆狀態更新。</li></ul><div class="image-area" data-gallery="09-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr22.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr23.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>復歸流程標準化，避免只完成切換而復歸紀錄分散或不完整。</div>
+        </article>
+
+        <article class="flow-card" id="flow-09-1" data-flow="09-1">
+          <div class="flow-head"><div class="big-no">09-1</div><div><div class="flow-stage">驗證與彙總</div><h2>Core Router PBR / FortiGate 設定確認</h2><div class="flow-sub">CLI Log 與驗證結果 Comment 留存。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>確認 NH-Core6509E PBR 套用狀況。</li><li>確認 DR-Core-Core PBR 套用狀況。</li><li>透過 sh ip access-list brs、sh ip policy 等指令人工查看套用狀態。</li></ul><div class="image-area" data-gallery="09-1-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>系統彙整 Core Router 與 FortiGate 復歸後狀態。</li><li>CLI Log、FortiGate 回應、驗證結果與 Comment 集中留存。</li><li>主表依逐筆復歸結果更新為復歸中、復歸失敗或全部復歸完成。</li></ul><div class="image-area" data-gallery="09-1-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"></figure><figure class="thumb"><img src="img/fsr24.png" alt="FortiSOAR畫面" /></figure></figure><figure class="thumb"><img src="img/fsr25.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>留下完整復歸驗證結果。</div>
+        </article>
+
+        <article class="flow-card" id="flow-10" data-flow="10">
+          <div class="flow-head"><div class="big-no">10</div><div><div class="flow-stage">結束與執行紀錄留存</div><h2>清空設定檔與完整稽核留存</h2><div class="flow-sub">停止驗證排程、復原設備限制、產生完整稽核文件。</div></div></div>
+          <div class="compare-grid">
+            <section class="compare-card sop"><div class="compare-title"><h3>台新SOP</h3><span class="tag sop">異地備援管理平台</span></div><ul class="logic-list"><li>人工清空或備份設定檔，整理執行紀錄。</li></ul><div class="image-area" data-gallery="10-sop"><div class="image-head"><strong>異地備援管理平台畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="" alt="異地備援管理平台畫面" /></figure></div></div></section>
+            <section class="compare-card soar"><div class="compare-title"><h3>FortiSOAR設計</h3><span class="tag soar">FortiSOAR</span></div><ul class="logic-list"><li>結束流程停止 Ping 驗證排程。</li><li>關閉 Telnet、加回 line vty 限制、disable FortiGate policy。</li><li>清空設定檔，保留演練主表、Comment 與附件紀錄，保存並產出完整執行紀錄。</li></ul><div class="image-area" data-gallery="10-soar"><div class="image-head"><strong>FortiSOAR畫面</strong></div><div class="image-zone"><figure class="thumb"><img src="img/fsr26.png" alt="FortiSOAR畫面" /></figure><figure class="thumb"><img src="img/fsr27.png" alt="FortiSOAR畫面" /></figure></div></div></section>
+          </div><div class="benefit-strip"><span>優勢</span>演練結束自動完成設定復原、紀錄封存與稽核文件產出。</div>
+        </article>
+
+      </section>
+    </section>
+  </main>
+
+  <div class="modal" id="imageModal" aria-hidden="true">
+    <div class="modal-inner">
+      <button class="modal-nav prev" type="button" onclick="showPrev()" aria-label="上一張">‹</button>
+      <button class="modal-nav next" type="button" onclick="showNext()" aria-label="下一張">›</button>
+      <button class="modal-close" type="button" onclick="closeModal()">×</button>
+      <img id="modalImg" alt="preview" />
+      <div class="modal-caption" id="modalCaption"></div>
+    </div>
+  </div>
+
+  <script>
+    const flows = Array.from(document.querySelectorAll('.flow-card')).map(card => ({
+      no: card.dataset.flow,
+      title: card.querySelector('h2').textContent.trim(),
+      stage: card.querySelector('.flow-stage').textContent.trim(),
+      id: card.id
+    }));
+
+    const galleryState = {};
+    const modalState = { key: null, index: 0 };
+    const stepsList = document.getElementById('stepsList');
+    const progressBar = document.getElementById('progressBar');
+
+    function renderNav(activeNo = flows[0].no) {
+      stepsList.innerHTML = flows.map(flow => `
+        <a class="step-link ${flow.no === activeNo ? 'active' : ''}" href="#${flow.id}" data-nav="${flow.no}">
+          <span class="step-no">${flow.no}</span>
+          <span>
+            <span class="step-stage">${flow.stage}</span>
+            <span class="step-title">${flow.title}</span>
+          </span>
+        </a>
+      `).join('');
+      updateProgress(activeNo);
+    }
+
+    function updateProgress(activeNo) {
+      const idx = Math.max(0, flows.findIndex(f => f.no === activeNo));
+      const pct = flows.length ? ((idx + 1) / flows.length) * 100 : 0;
+      progressBar.style.width = `${pct}%`;
+    }
+
+    function setActive(activeNo) {
+      document.querySelectorAll('[data-nav]').forEach(item => {
+        item.classList.toggle('active', item.dataset.nav === activeNo);
+      });
+      updateProgress(activeNo);
+    }
+
+    function renderGallery(key) {
+      const area = document.querySelector(`[data-gallery="${key}"]`);
+      if (!area) return;
+      const zone = area.querySelector('.image-zone');
+      const images = galleryState[key] || [];
+      zone.classList.toggle('is-preview', images.length > 0);
+      zone.innerHTML = images.map((img, index) => `
+        <figure class="thumb ${index === 0 ? 'is-primary' : ''}">
+          <img src="${img.src}" alt="${img.name}" onclick="openModal('${key}', ${index})" />
+          <figcaption>${img.name}</figcaption>
+        </figure>
+      `).join('');
+    }
+
+    function showModalImage(key, index) {
+      const images = galleryState[key] || [];
+      if (!images.length) return;
+      const nextIndex = (index + images.length) % images.length;
+      const img = images[nextIndex];
+      modalState.key = key;
+      modalState.index = nextIndex;
+      document.getElementById('modalImg').src = img.src;
+      document.getElementById('modalCaption').textContent = img.name || '';
+      const prevBtn = document.querySelector('.modal-nav.prev');
+      const nextBtn = document.querySelector('.modal-nav.next');
+      const disabled = images.length < 2;
+      prevBtn.disabled = disabled;
+      nextBtn.disabled = disabled;
+    }
+
+    function openModal(key, index) {
+      showModalImage(key, index);
+      document.getElementById('imageModal').classList.add('show');
+      document.getElementById('imageModal').setAttribute('aria-hidden', 'false');
+    }
+
+    function showPrev() {
+      if (!modalState.key) return;
+      showModalImage(modalState.key, modalState.index - 1);
+    }
+
+    function showNext() {
+      if (!modalState.key) return;
+      showModalImage(modalState.key, modalState.index + 1);
+    }
+
+    function closeModal() {
+      document.getElementById('imageModal').classList.remove('show');
+      document.getElementById('imageModal').setAttribute('aria-hidden', 'true');
+      document.getElementById('modalImg').src = '';
+      document.getElementById('modalCaption').textContent = '';
+      modalState.key = null;
+      modalState.index = 0;
+    }
+
+    function initGalleriesFromDom() {
+      document.querySelectorAll('.image-area[data-gallery]').forEach(area => {
+        const key = area.dataset.gallery;
+        const zone = area.querySelector('.image-zone');
+        const images = Array.from(zone.querySelectorAll('img')).map(img => {
+          const figcaption = img.closest('figure')?.querySelector('figcaption')?.textContent?.trim();
+          return {
+            src: img.getAttribute('src'),
+            name: figcaption || img.getAttribute('alt') || 'image'
+          };
+        }).filter(img => img.src);
+        if (images.length) {
+          galleryState[key] = images;
+          renderGallery(key);
+        }
+      });
+    }
+
+    document.getElementById('imageModal').addEventListener('click', event => {
+      if (event.target.id === 'imageModal') closeModal();
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeModal();
+      if (event.key === 'ArrowLeft') showPrev();
+      if (event.key === 'ArrowRight') showNext();
+    });
+
+    const observer = new IntersectionObserver(entries => {
+      const visible = entries
+        .filter(entry => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setActive(visible.target.dataset.flow);
+    }, { rootMargin: '-18% 0px -68% 0px', threshold: [0.1, 0.25, 0.5, 0.75] });
+
+    document.querySelectorAll('.flow-card').forEach(card => observer.observe(card));
+    initGalleriesFromDom();
+    renderNav();
+  </script>
+</body>
+</html>
